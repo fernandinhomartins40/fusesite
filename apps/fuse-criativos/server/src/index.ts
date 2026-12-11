@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { handleFuseAdmin } from "./fuseAdmin.js";
 import { createCreativeStudioServer } from "./studio.js";
 
 const port = Number(process.env.PORT ?? 3000);
@@ -37,6 +38,8 @@ async function serveLanding(pathname: string, response: import("node:http").Serv
 }
 
 const httpServer = createServer(async (request, response) => {
+  if (handleFuseAdmin(request, response)) return;
+
   const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
   const isLandingHost = ["fusesite.com.br", "www.fusesite.com.br"].includes(url.hostname);
 

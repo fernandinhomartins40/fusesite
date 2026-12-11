@@ -8,6 +8,8 @@ services:
       PORT: "3100"
       PUBLIC_BASE_URL: https://mcp.fusesite.com.br
       LOG_LEVEL: info
+      # Conector do painel Fuse Control; vazia, as rotas respondem 404.
+      FUSE_ADMIN_KEY: ${FUSE_ADMIN_KEY:-}
     ports:
       - "127.0.0.1:3100:3100"
     security_opt:

@@ -98,9 +98,10 @@ jobs:
           FUSE_IMAGE: ${{ needs.publish.outputs.image }}
           GHCR_USERNAME: ${{ github.actor }}
           GHCR_PULL_TOKEN: ${{ github.token }}
+          FUSE_ADMIN_KEY: ${{ secrets.FUSE_ADMIN_KEY }}
         run: |
           sshpass -e ssh -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
-            "FUSE_IMAGE='$FUSE_IMAGE' GHCR_USERNAME='$GHCR_USERNAME' GHCR_PULL_TOKEN='$GHCR_PULL_TOKEN' bash -se" <<'REMOTE'
+            "FUSE_IMAGE='$FUSE_IMAGE' GHCR_USERNAME='$GHCR_USERNAME' GHCR_PULL_TOKEN='$GHCR_PULL_TOKEN' FUSE_ADMIN_KEY='$FUSE_ADMIN_KEY' bash -se" <<'REMOTE'
             set -eu
             echo "$GHCR_PULL_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
             cd /opt/fuse-mcp-platform
