@@ -34,6 +34,8 @@ jobs:
       - run: pnpm build
       - run: pnpm check
       - run: pnpm test
+      - name: Teste da volta automática do deploy
+        run: bash .github/scripts/testes/remote-deploy.test.sh
 
   publish:
     needs: test
@@ -84,14 +86,14 @@ jobs:
           ssh-keyscan -T 10 -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts
           actual_fingerprint="$(ssh-keygen -lf ~/.ssh/known_hosts -E sha256 | awk '{print $2}')"
           test "$actual_fingerprint" = "$VPS_HOST_FINGERPRINT"
-      - name: Copy the production Compose manifest
+      - name: Copy the production Compose manifest and deploy script
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
         run: |
           sshpass -e ssh -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
             'install -d -m 0755 /opt/fuse-mcp-platform'
-          sshpass -e scp -o StrictHostKeyChecking=yes compose.production.yaml \
-            "$DEPLOY_USER@$DEPLOY_HOST:/opt/fuse-mcp-platform/compose.production.yaml"
+          sshpass -e scp -o StrictHostKeyChecking=yes compose.production.yaml .github/scripts/remote-deploy.sh \
+            "$DEPLOY_USER@$DEPLOY_HOST:/opt/fuse-mcp-platform/"
       - name: Pull the immutable image and restart only FUSE MCP
         env:
           SSHPASS: ${{ secrets.VPS_PASSWORD }}
@@ -104,16 +106,6 @@ jobs:
             "FUSE_IMAGE='$FUSE_IMAGE' GHCR_USERNAME='$GHCR_USERNAME' GHCR_PULL_TOKEN='$GHCR_PULL_TOKEN' FUSE_ADMIN_KEY='$FUSE_ADMIN_KEY' bash -se" <<'REMOTE'
             set -eu
             echo "$GHCR_PULL_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
-            cd /opt/fuse-mcp-platform
-            FUSE_IMAGE="$FUSE_IMAGE" docker compose -f compose.production.yaml pull
-            FUSE_IMAGE="$FUSE_IMAGE" docker compose -f compose.production.yaml up -d --no-build --remove-orphans
-            for attempt in $(seq 1 30); do
-              if curl --fail --silent --show-error http://127.0.0.1:3100/health; then
-                exit 0
-              fi
-              sleep 2
-            done
-            docker compose -f compose.production.yaml ps
-            docker compose -f compose.production.yaml logs --tail=100
-            exit 1
+            # Sobe a nova, confere /health e volta para a anterior se ela não ficar de pé.
+            bash /opt/fuse-mcp-platform/remote-deploy.sh
           REMOTE
